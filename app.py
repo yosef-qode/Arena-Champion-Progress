@@ -2,8 +2,10 @@ from flask import Flask, render_template, request, jsonify, redirect, session, u
 import sqlite3, os, bcrypt
 
 app = Flask(__name__)
-app.secret_key = "f97a0f81df83b97e6b3f5bda8e214cfb89c8b26d3a1d0f89f72f59d4a58e3f1b"
-DB_PATH = "champion_progress.db"
+app.secret_key = os.environ.get("SECRET_KEY")
+if not app.secret_key:
+    raise RuntimeError("SECRET_KEY environment variable is not set")
+DB_PATH = os.environ.get("DB_PATH", "champion_progress.db")
 
 
 def init_db():

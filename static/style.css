@@ -37,7 +37,7 @@
             width: 100%;
             height: 100%;
             background:
-                radial-gradient(circle at 20% 80%, rgba(120, 119, 198, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 20% 80%, rgba(200, 155, 60, 0.14) 0%, transparent 50%),
                 radial-gradient(circle at 80% 20%, rgba(255, 232, 31, 0.1) 0%, transparent 50%),
                 radial-gradient(circle at 40% 40%, rgba(0, 223, 162, 0.08) 0%, transparent 50%);
             pointer-events: none;
@@ -104,13 +104,13 @@
             border: 1px solid rgba(120, 119, 198, 0.4);
             border-radius: 4px;
             color: #f0e6d2;
-            outline: none;
-            transition: all 0.2s ease;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
         }
 
-        .search-input:focus {
+        .search-input:focus-visible {
+            outline: 2px solid #c89b3c;
+            outline-offset: 2px;
             border-color: #c89b3c;
-            box-shadow: 0 0 0 1px #c89b3c;
         }
 
         .search-input::placeholder {
@@ -132,7 +132,7 @@
             font-size: 13px;
             font-weight: 500;
             cursor: pointer;
-            transition: all 0.2s ease;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
@@ -180,9 +180,12 @@
 
         .progress-fill {
             height: 100%;
+            width: 100%;
             background: linear-gradient(90deg, #c89b3c 0%, #f0e6d2 100%);
             border-radius: 3px;
-            transition: width 0.3s ease;
+            transform: scaleX(0);
+            transform-origin: left center;
+            transition: transform 0.3s ease;
         }
 
         .champions-grid {
@@ -194,16 +197,27 @@
 
         .champion-item {
             position: relative;
+            display: block;
+            width: 100%;
             aspect-ratio: 1;
+            padding: 0;
+            font: inherit;
+            color: inherit;
+            background: transparent;
             border-radius: 4px;
             overflow: hidden;
             cursor: pointer;
-            transition: all 0.2s ease;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
             border: 2px solid transparent;
         }
 
         .champion-item:hover {
-            transform: scale(1.05);
+            border-color: #c89b3c;
+        }
+
+        .champion-item:focus-visible {
+            outline: 2px solid #f0e6d2;
+            outline-offset: 2px;
         }
 
         .champion-item.owned {
@@ -296,8 +310,15 @@
             text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
         }
 
-        .champion-item:hover .champion-name {
+        .champion-item:hover .champion-name,
+        .champion-item:focus-visible .champion-name {
             opacity: 1;
+        }
+
+        @media (hover: none) {
+            .champion-name {
+                opacity: 1;
+            }
         }
 
         .champion-item.hidden {
@@ -421,13 +442,13 @@
     border-radius: 6px;
     color: #f0e6d2;
     font-size: 14px;
-    outline: none;
-    transition: 0.2s ease;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.form-card input:focus {
+.form-card input:focus-visible {
+    outline: 2px solid #c89b3c;
+    outline-offset: 2px;
     border-color: #c89b3c;
-    box-shadow: 0 0 6px #c89b3c;
 }
 
 .form-card button {
@@ -528,8 +549,7 @@
     border: 1px solid rgba(120, 119, 198, 0.4);
     border-radius: 4px;
     color: #f0e6d2;
-    outline: none;
-    transition: all 0.2s ease;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .navbar .nav-search input:focus {
@@ -563,5 +583,14 @@
 
     .search-input {
         width: 100%;
+    }
+}
+
+
+/* Respect the reader's motion preference. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
     }
 }

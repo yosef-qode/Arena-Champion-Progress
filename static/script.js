@@ -81,11 +81,12 @@ function createChampionItem(champion) {
     const isOwned = ownedChampions.has(champion);
     const iconUrl = getChampionIcon(champion);
     return `
-        <div class="champion-item ${isOwned ? 'owned' : ''}" data-champion="${champion}">
-            <img src="${iconUrl}" alt="${champion}" class="champion-icon"
+        <button type="button" class="champion-item ${isOwned ? 'owned' : ''}"
+                data-champion="${champion}" aria-pressed="${isOwned}" aria-label="${champion}">
+            <img src="${iconUrl}" alt="" class="champion-icon"
                  onerror="this.onerror=null; this.src='https://ddragon.leagueoflegends.com/cdn/16.2.1/img/profileicon/29.png'">
-            <div class="champion-name">${champion}</div>
-        </div>
+            <span class="champion-name">${champion}</span>
+        </button>
     `;
 }
 
@@ -125,9 +126,11 @@ function handleChampionClick(e) {
     if (ownedChampions.has(champion)) {
         ownedChampions.delete(champion);
         championItem.classList.remove('owned');
+        championItem.setAttribute('aria-pressed', 'false');
     } else {
         ownedChampions.add(champion);
         championItem.classList.add('owned');
+        championItem.setAttribute('aria-pressed', 'true');
 
         championItem.classList.add('just-selected');
         setTimeout(() => championItem.classList.remove('just-selected'), 1000);
@@ -147,15 +150,7 @@ function updateStats() {
     document.getElementById('ownedCount').textContent = owned;
     document.getElementById('missingCount').textContent = missing;
     document.getElementById('progressText').textContent = `${percent}% Complete ✅`;
-    document.getElementById('progressFill').style.width = `${percent}%`;
-}
-
-const searchInput = document.getElementById('searchInput');
-if (searchInput) {
-    searchInput.addEventListener('input', e => {
-        searchTerm = e.target.value;
-        renderChampions();
-    });
+    document.getElementById('progressFill').style.transform = `scaleX(${percent / 100})`;
 }
 
 document.querySelectorAll('.filter-tab').forEach(tab => {
