@@ -5,51 +5,94 @@ document.addEventListener("DOMContentLoaded", async () => {
     updateStats();
 });
 
-const champions = [
-    'Aatrox', 'Ahri', 'Akali', 'Akshan', 'Alistar', 'Ambessa', 'Amumu', 'Anivia', 'Annie', 'Aphelios', 'Ashe',
-    'Aurelion Sol', 'Aurora', 'Azir', 'Bard', 'Bel\'Veth', 'Blitzcrank', 'Brand', 'Braum', 'Briar', 'Caitlyn',
-    'Camille', 'Cassiopeia', 'Cho\'Gath', 'Corki', 'Darius', 'Diana', 'Dr. Mundo', 'Draven', 'Ekko', 'Elise',
-    'Evelynn', 'Ezreal', 'Fiddlesticks', 'Fiora', 'Fizz', 'Galio', 'Gangplank', 'Garen', 'Gnar', 'Gragas',
-    'Graves', 'Gwen', 'Hecarim', 'Heimerdinger', 'Hwei', 'Illaoi', 'Irelia', 'Ivern', 'Janna', 'Jarvan IV',
-    'Jax', 'Jayce', 'Jhin', 'Jinx', 'K\'Sante', 'Kai\'Sa', 'Kalista', 'Karma', 'Karthus', 'Kassadin',
-    'Katarina', 'Kayle', 'Kayn', 'Kennen', 'Kha\'Zix', 'Kindred', 'Kled', 'Kog\'Maw', 'LeBlanc', 'Lee Sin',
-    'Leona', 'Lillia', 'Lissandra', 'Lucian', 'Lulu', 'Lux', 'Malphite', 'Malzahar', 'Maokai', 'Master Yi',
-    'Mel', 'Milio', 'Miss Fortune', 'Mordekaiser', 'Morgana', 'Naafiri', 'Nami', 'Nasus', 'Nautilus', 'Neeko', 'Nidalee',
-    'Nilah', 'Nocturne', 'Nunu & Willump', 'Olaf', 'Orianna', 'Ornn', 'Pantheon', 'Poppy', 'Pyke', 'Qiyana',
-    'Quinn', 'Rakan', 'Rammus', 'Rek\'Sai', 'Rell', 'Renata Glasc', 'Renekton', 'Rengar', 'Riven', 'Rumble',
-    'Ryze', 'Samira', 'Sejuani', 'Senna', 'Seraphine', 'Sett', 'Shaco', 'Shen', 'Shyvana', 'Singed',
-    'Sion', 'Sivir', 'Skarner', 'Smolder', 'Sona', 'Soraka', 'Swain', 'Sylas', 'Syndra', 'Tahm Kench',
-    'Taliyah', 'Talon', 'Taric', 'Teemo', 'Thresh', 'Tristana', 'Trundle', 'Tryndamere', 'Twisted Fate', 'Twitch',
-    'Udyr', 'Urgot', 'Varus', 'Vayne', 'Veigar', 'Vel\'Koz', 'Vex', 'Vi', 'Viego', 'Viktor', 
-    'Vladimir', 'Volibear', 'Warwick', 'Wukong', 'Xayah', 'Xerath', 'Xin Zhao', 'Yasuo', 'Yone', 'Yorick',
-    'Yuumi', 'Yunara', 'Zac', 'Zaahen', 'Zed', 'Zeri', 'Ziggs', 'Zilean', 'Zoe', 'Zyra'
-];
+// Champion data comes from Riot's Data Dragon. The version is read when the page loads,
+// so a new patch appears without editing this file.
+const DDRAGON = 'https://ddragon.leagueoflegends.com';
+const CHAMPION_CACHE_KEY = 'arena.championCache';
+const CHAMPION_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
+let champions = [];
 let ownedChampions = new Set();
 let currentFilter = 'all';
 let searchTerm = '';
-let championData = {};
 
-async function loadChampionData() {
+function readChampionCache() {
     try {
-        const response = await fetch("https://ddragon.leagueoflegends.com/cdn/16.2.1/data/en_US/champion.json");
-        const data = await response.json();
-        championData = data.data;
+        const raw = localStorage.getItem(CHAMPION_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.champions) || parsed.champions.length === 0) return null;
+        return parsed;
     } catch (err) {
-        console.error("❌ Failed to load champion data:", err);
+        return null;
     }
 }
 
-function getChampionIcon(championName) {
-    const nameMap = {
-        'Bel\'Veth': 'Belveth', 'Cho\'Gath': 'Chogath', 'Dr. Mundo': 'DrMundo', 'Jarvan IV': 'JarvanIV',
-        'K\'Sante': 'KSante', 'Kai\'Sa': 'Kaisa', 'Kha\'Zix': 'Khazix', 'Kog\'Maw': 'KogMaw',
-        'LeBlanc': 'Leblanc', 'Lee Sin': 'LeeSin', 'Master Yi': 'MasterYi', 'Miss Fortune': 'MissFortune',
-        'Nunu & Willump': 'Nunu', 'Rek\'Sai': 'RekSai', 'Renata Glasc': 'Renata', 'Tahm Kench': 'TahmKench',
-        'Twisted Fate': 'TwistedFate', 'Vel\'Koz': 'Velkoz', 'Xin Zhao': 'XinZhao', 'Wukong': 'MonkeyKing'
-    };
-    const apiName = nameMap[championName] || championName.replace(/\s+/g, '').replace(/['.]/g, '');
-    return `https://ddragon.leagueoflegends.com/cdn/16.2.1/img/champion/${apiName}.png`;
+function writeChampionCache(version, list) {
+    try {
+        localStorage.setItem(CHAMPION_CACHE_KEY, JSON.stringify({
+            version,
+            fetchedAt: Date.now(),
+            champions: list
+        }));
+    } catch (err) {
+        console.warn('Could not cache champion data:', err);
+    }
+}
+
+async function fetchLatestVersion() {
+    const res = await fetch(`${DDRAGON}/api/versions.json`);
+    if (!res.ok) throw new Error(`versions.json returned ${res.status}`);
+    const versions = await res.json();
+    if (!Array.isArray(versions) || versions.length === 0) throw new Error('versions.json was empty');
+    return versions[0];
+}
+
+async function fetchChampionList(version) {
+    const res = await fetch(`${DDRAGON}/cdn/${version}/data/en_US/champion.json`);
+    if (!res.ok) throw new Error(`champion.json returned ${res.status}`);
+    const data = await res.json();
+    const list = Object.values(data.data || {}).map(c => ({
+        name: c.name,
+        icon: `${DDRAGON}/cdn/${version}/img/champion/${c.id}.png`
+    }));
+    if (list.length === 0) throw new Error('champion.json had no champions');
+    list.sort((a, b) => a.name.localeCompare(b.name, 'en'));
+    return { version: data.version || version, champions: list };
+}
+
+function showDataNotice(message, tone) {
+    const el = document.getElementById('loadError');
+    if (!el) return;
+    el.textContent = message;
+    el.dataset.tone = tone || 'warning';
+    el.hidden = false;
+}
+
+async function loadChampionData() {
+    const cached = readChampionCache();
+    const cacheIsFresh = cached && (Date.now() - (cached.fetchedAt || 0)) < CHAMPION_CACHE_TTL_MS;
+
+    if (cacheIsFresh) {
+        champions = cached.champions;
+        return;
+    }
+
+    try {
+        const version = await fetchLatestVersion();
+        const result = await fetchChampionList(version);
+        champions = result.champions;
+        writeChampionCache(result.version, result.champions);
+    } catch (err) {
+        console.error('Failed to load champion data:', err);
+        if (cached) {
+            champions = cached.champions;
+            showDataNotice(`Riot data did not load. Showing champions cached from patch ${cached.version}.`, 'note');
+        } else {
+            champions = [];
+            showDataNotice('Could not load champion data from Riot. Check your connection, then reload the page.', 'warning');
+        }
+    }
 }
 
 async function loadProgressFromServer() {
@@ -78,22 +121,22 @@ async function saveProgressToServer() {
 }
 
 function createChampionItem(champion) {
-    const isOwned = ownedChampions.has(champion);
-    const iconUrl = getChampionIcon(champion);
+    const isOwned = ownedChampions.has(champion.name);
     return `
         <button type="button" class="champion-item ${isOwned ? 'owned' : ''}"
-                data-champion="${champion}" aria-pressed="${isOwned}" aria-label="${champion}">
-            <img src="${iconUrl}" alt="" class="champion-icon"
-                 onerror="this.onerror=null; this.src='https://ddragon.leagueoflegends.com/cdn/16.2.1/img/profileicon/29.png'">
-            <span class="champion-name">${champion}</span>
+                data-champion="${champion.name}" aria-pressed="${isOwned}" aria-label="${champion.name}">
+            <img src="${champion.icon}" alt="" class="champion-icon"
+                 onerror="this.onerror=null; const tile = this.parentElement; this.remove(); if (tile) tile.classList.add('icon-missing');">
+            <span class="champion-name">${champion.name}</span>
         </button>
     `;
 }
 
 function getFilteredChampions() {
-    let filtered = champions.filter(c => c.toLowerCase().includes(searchTerm.toLowerCase()));
-    if (currentFilter === 'won') filtered = filtered.filter(c => ownedChampions.has(c));
-    if (currentFilter === 'notyet') filtered = filtered.filter(c => !ownedChampions.has(c));
+    const term = searchTerm.toLowerCase();
+    let filtered = champions.filter(c => c.name.toLowerCase().includes(term));
+    if (currentFilter === 'won') filtered = filtered.filter(c => ownedChampions.has(c.name));
+    if (currentFilter === 'notyet') filtered = filtered.filter(c => !ownedChampions.has(c.name));
     return filtered;
 }
 function renderChampions() {
@@ -105,7 +148,7 @@ function renderChampions() {
 
     if (filtered.length === 0) {
         grid.innerHTML = '';
-        if (noResults) noResults.style.display = 'block';
+        if (noResults) noResults.style.display = champions.length === 0 ? 'none' : 'block';
         return;
     }
 
@@ -143,8 +186,8 @@ function handleChampionClick(e) {
 function updateStats() {
     const total = champions.length;
     const owned = ownedChampions.size;
-    const missing = total - owned;
-    const percent = Math.round((owned / total) * 100);
+    const missing = Math.max(total - owned, 0);
+    const percent = total > 0 ? Math.round((owned / total) * 100) : 0;
 
     document.getElementById('totalCount').textContent = total;
     document.getElementById('ownedCount').textContent = owned;
